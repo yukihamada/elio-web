@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共有された会話 - Elio Chat</title>
+    <meta name="description" content="Elio Chatで共有された会話を閲覧できます">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#6366F1">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Elio Chat">
+    <meta property="og:image" content="https://elio.love/og-image.png">
+
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #6366F1;
+            --primary-light: #818CF8;
+            --bg: #FFFFFF;
+            --bg-alt: #F8F9FA;
+            --text: #1A1A2E;
+            --text-secondary: #6B7280;
+            --border: #E5E7EB;
+            --card-bg: #FFFFFF;
+            --user-bubble: #6366F1;
+            --user-text: #FFFFFF;
+            --ai-bubble: #F3F4F6;
+            --ai-text: #1A1A2E;
+            --highlight-border: #6366F1;
+            --web-user-bubble: #10B981;
+            --web-user-text: #FFFFFF;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --primary: #8487F7;
+                --primary-light: #A5A7FA;
+                --bg: #0F0F1A;
+                --bg-alt: #1A1A2E;
+                --text: #F0F0F5;
+                --text-secondary: #9CA3AF;
+                --border: #2D2D44;
+                --card-bg: #1A1A2E;
+                --user-bubble: #6366F1;
+                --user-text: #FFFFFF;
+                --ai-bubble: #252540;
+                --ai-text: #F0F0F5;
+                --highlight-border: #8487F7;
+                --web-user-bubble: #059669;
+                --web-user-text: #FFFFFF;
+            }
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .header {
+            position: fixed; top: 0; left: 0; right: 0;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        @supports (backdrop-filter: blur(12px)) {
+            .header { background: color-mix(in srgb, var(--bg) 85%, transparent); }
+        }
+        .header-inner {
+            max-width: 720px; margin: 0 auto; padding: 14px 24px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .logo {
+            font-size: 20px; font-weight: 700; color: var(--text);
+            text-decoration: none; display: flex; align-items: center; gap: 8px;
+        }
+        .logo:hover { text-decoration: none; }
+        .logo-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, var(--primary), #A78BFA);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 16px; font-weight: 800;
+        }
+        .header-cta {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; background: #000; color: white;
+            border-radius: 8px; font-size: 13px; font-weight: 600;
+            text-decoration: none; white-space: nowrap;
+        }
+        @media (prefers-color-scheme: dark) { .header-cta { background: var(--primary); } }
+        .header-cta:hover { text-decoration: none; opacity: 0.9; }
+        .header-cta svg { width: 14px; height: 14px; fill: white; }
+
+        .container {
+            max-width: 720px; margin: 0 auto; padding: 64px 24px 0;
+            display: flex; flex-direction: column; min-height: 100dvh;
+        }
+
+        .conv-header { margin-bottom: 20px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+        .conv-title { font-size: clamp(18px, 4vw, 24px); font-weight: 700; margin-bottom: 6px; }
+        .conv-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); }
+        .conv-meta-item { display: flex; align-items: center; gap: 4px; }
+
+        .e2e-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 8px; background: #10B98120; color: #059669;
+            border-radius: 100px; font-size: 11px; font-weight: 600;
+        }
+        @media (prefers-color-scheme: dark) {
+            .e2e-badge { background: #10B98130; color: #34D399; }
+        }
+
+        .messages { display: flex; flex-direction: column; gap: 12px; flex: 1; padding-bottom: 16px; }
+        .message { display: flex; flex-direction: column; max-width: 85%; animation: msgIn 0.25s ease-out; }
+        @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .message.user { align-self: flex-end; }
+        .message.assistant { align-self: flex-start; }
+
+        .message-bubble {
+            padding: 12px 16px; border-radius: 18px; font-size: 15px;
+            line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+        }
+        .message.user .message-bubble {
+            background: var(--user-bubble); color: var(--user-text); border-bottom-right-radius: 6px;
+        }
+        .message.assistant .message-bubble {
+            background: var(--ai-bubble); color: var(--ai-text); border-bottom-left-radius: 6px;
+        }
+        .message.web-user .message-bubble {
+            background: var(--web-user-bubble); color: var(--web-user-text); border-bottom-right-radius: 6px;
+        }
+        .message.highlighted .message-bubble { box-shadow: 0 0 0 2px var(--highlight-border); }
+        .message.highlighted::before {
+            content: '共有されたメッセージ'; font-size: 11px; color: var(--primary);
+            font-weight: 600; margin-bottom: 4px; padding-left: 4px;
+        }
+        .message.user.highlighted::before { text-align: right; padding-right: 4px; padding-left: 0; }
+
+        .message-time { font-size: 11px; color: var(--text-secondary); margin-top: 4px; padding: 0 4px; }
+        .message.user .message-time, .message.web-user .message-time { text-align: right; }
+        .message-role { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; padding: 0 4px; }
+
+        .chat-divider {
+            display: flex; align-items: center; gap: 12px; margin: 20px 0;
+            color: var(--text-secondary); font-size: 13px; font-weight: 500;
+        }
+        .chat-divider::before, .chat-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        .typing-indicator {
+            align-self: flex-start; display: flex; gap: 4px;
+            padding: 14px 18px; background: var(--ai-bubble);
+            border-radius: 18px; border-bottom-left-radius: 6px;
+        }
+        .typing-dot {
+            width: 8px; height: 8px; background: var(--text-secondary);
+            border-radius: 50%; animation: typingBounce 1.2s ease-in-out infinite;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-6px); opacity: 1; }
+        }
+
+        .chat-input-bar {
+            position: sticky; bottom: 0; background: var(--bg);
+            border-top: 1px solid var(--border); padding: 12px 0; z-index: 50;
+        }
+        @supports (backdrop-filter: blur(12px)) {
+            .chat-input-bar { background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        }
+        .chat-input-wrap { display: flex; gap: 8px; align-items: flex-end; }
+        .chat-input {
+            flex: 1; padding: 12px 16px; border: 1px solid var(--border);
+            border-radius: 22px; background: var(--card-bg); color: var(--text);
+            font-family: inherit; font-size: 15px; resize: none; outline: none;
+            min-height: 44px; max-height: 120px; line-height: 1.4;
+        }
+        .chat-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
+        .chat-input::placeholder { color: var(--text-secondary); }
+
+        .send-btn {
+            width: 44px; height: 44px; background: var(--primary); color: white;
+            border: none; border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; transition: opacity 0.15s, transform 0.15s;
+        }
+        .send-btn:hover { transform: scale(1.05); }
+        .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .send-btn svg { width: 20px; height: 20px; fill: white; }
+
+        .chat-limit { font-size: 11px; color: var(--text-secondary); text-align: center; margin-top: 6px; }
+        .chat-limit-full { text-align: center; padding: 16px; color: var(--text-secondary); font-size: 14px; }
+
+        .loading { text-align: center; padding: 80px 24px; color: var(--text-secondary); }
+        .loading-spinner {
+            width: 32px; height: 32px; border: 3px solid var(--border);
+            border-top-color: var(--primary); border-radius: 50%;
+            animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .error-state { text-align: center; padding: 80px 24px; }
+        .error-icon { font-size: 48px; margin-bottom: 16px; }
+        .error-title { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+        .error-message { color: var(--text-secondary); margin-bottom: 24px; }
+        .error-link {
+            display: inline-flex; align-items: center; gap: 6px; padding: 10px 24px;
+            background: var(--primary); color: white; border-radius: 10px;
+            font-weight: 600; text-decoration: none;
+        }
+        .error-link:hover { text-decoration: none; opacity: 0.9; }
+
+        @media (max-width: 480px) {
+            .message { max-width: 92%; }
+            .header-cta span { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-inner">
+            <a href="/" class="logo">
+                <div class="logo-icon">E</div>
+                Elio Chat
+            </a>
+            <a href="https://apps.apple.com/jp/app/elio-chat/id6757635481" class="header-cta" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                <span>App Store</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="container" id="app">
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>会話を読み込んでいます...</p>
+        </div>
+    </main>
+
+    <script>
+    (function() {
+        var API_BASE = 'https://api.elio.love';
+        var app = document.getElementById('app');
+        var loading = document.getElementById('loading');
+        var replyCount = 0;
+        var maxReplies = 20;
+        var isSending = false;
+        var decryptedMessages = null; // cache for reply context
+
+        var pathParts = window.location.pathname.split('/');
+        var shareId = pathParts[2];
+        var encKeyB64 = window.location.hash.slice(1); // remove #
+
+        if (!shareId) { showError('無効なURL', 'シェアIDが見つかりません。'); return; }
+        if (!encKeyB64) { showError('復号キーがありません', 'このリンクは不完全です。共有者から正しいリンクを受け取ってください。'); return; }
+
+        // Fetch encrypted data then decrypt client-side
+        fetch(API_BASE + '/api/v1/share/' + encodeURIComponent(shareId))
+            .then(function(res) {
+                if (res.status === 404) throw new Error('not_found');
+                if (res.status === 410) throw new Error('expired');
+                if (!res.ok) throw new Error('server_error');
+                return res.json();
+            })
+            .then(function(data) {
+                replyCount = data.reply_count || 0;
+                return decryptAndRender(data);
+            })
+            .catch(function(err) {
+                if (err.message === 'not_found') showError('会話が見つかりません', 'この共有リンクは存在しないか、削除されました。');
+                else if (err.message === 'expired') showError('期限切れ', 'この共有リンクは有効期限が切れています。');
+                else if (err.message === 'decrypt_failed') showError('復号に失敗しました', 'このリンクの暗号鍵が正しくありません。共有者から正しいリンクを受け取ってください。');
+                else showError('読み込みエラー', 'サーバーに接続できませんでした。しばらくしてからお試しください。');
+            });
+
+        // ============================================================
+        // AES-256-GCM decryption via Web Crypto API
+        // ============================================================
+
+        function base64UrlDecode(str) {
+            str = str.replace(/-/g, '+').replace(/_/g, '/');
+            while (str.length % 4) str += '=';
+            var binary = atob(str);
+            var bytes = new Uint8Array(binary.length);
+            for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes;
+        }
+
+        function base64Decode(str) {
+            var binary = atob(str);
+            var bytes = new Uint8Array(binary.length);
+            for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes;
+        }
+
+        function decryptData(encryptedB64, keyB64url) {
+            var keyBytes = base64UrlDecode(keyB64url);
+            var combined = base64Decode(encryptedB64);
+
+            // CryptoKit AES.GCM.seal.combined = nonce(12) + ciphertext + tag(16)
+            var nonce = combined.slice(0, 12);
+            var ciphertextAndTag = combined.slice(12);
+
+            return crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt'])
+                .then(function(key) {
+                    return crypto.subtle.decrypt(
+                        { name: 'AES-GCM', iv: nonce },
+                        key,
+                        ciphertextAndTag
+                    );
+                })
+                .then(function(plaintext) {
+                    var decoded = new TextDecoder().decode(plaintext);
+                    return JSON.parse(decoded);
+                });
+        }
+
+        function decryptAndRender(data) {
+            return decryptData(data.encrypted_data, encKeyB64)
+                .then(function(payload) {
+                    decryptedMessages = payload.messages || [];
+                    renderConversation(data, payload);
+                })
+                .catch(function() {
+                    throw new Error('decrypt_failed');
+                });
+        }
+
+        // ============================================================
+        // Rendering
+        // ============================================================
+
+        function showError(title, message) {
+            loading.style.display = 'none';
+            app.innerHTML =
+                '<div class="error-state">' +
+                '<div class="error-icon">🔒</div>' +
+                '<div class="error-title">' + esc(title) + '</div>' +
+                '<div class="error-message">' + esc(message) + '</div>' +
+                '<a href="/" class="error-link">Elio Chat トップへ</a>' +
+                '</div>';
+        }
+
+        function esc(text) {
+            var d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+
+        function formatTime(iso) {
+            try {
+                var d = new Date(iso);
+                if (isNaN(d.getTime())) return '';
+                return d.toLocaleDateString('ja-JP', { month: 'short', day: 'numeric' }) + ' ' +
+                       d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+            } catch (e) { return ''; }
+        }
+
+        function msgHtml(role, content, extra) {
+            extra = extra || {};
+            var cls = 'message ' + role;
+            if (extra.highlighted) cls += ' highlighted';
+            if (extra.webUser) cls = 'message web-user';
+
+            var html = '<div class="' + cls + '"' + (extra.id ? ' id="' + extra.id + '"' : '') + '>';
+            var label = role === 'user' ? 'You' : role === 'assistant' ? 'Elio' : 'You';
+            if (extra.webUser) label = 'You (Web)';
+            html += '<div class="message-role">' + label + '</div>';
+            html += '<div class="message-bubble">' + esc(content) + '</div>';
+            if (extra.time) html += '<div class="message-time">' + formatTime(extra.time) + '</div>';
+            html += '</div>';
+            return html;
+        }
+
+        function renderConversation(serverData, payload) {
+            loading.style.display = 'none';
+            var title = payload.title || 'Shared Conversation';
+            document.title = title + ' - Elio Chat';
+
+            var html = '';
+
+            // Header
+            html += '<div class="conv-header">';
+            html += '<h1 class="conv-title">' + esc(title) + '</h1>';
+            html += '<div class="conv-meta">';
+            if (payload.model_name) html += '<span class="conv-meta-item">🤖 ' + esc(payload.model_name) + '</span>';
+            html += '<span class="conv-meta-item">👁 ' + (serverData.view_count || 0) + ' views</span>';
+            html += '<span class="conv-meta-item">📅 ' + formatTime(serverData.created_at) + '</span>';
+            html += '<span class="e2e-badge">🔒 E2E暗号化</span>';
+            html += '</div>';
+            html += '</div>';
+
+            // Messages
+            html += '<div class="messages" id="messages">';
+            var messages = payload.messages || [];
+            for (var i = 0; i < messages.length; i++) {
+                var msg = messages[i];
+                html += msgHtml(msg.role, msg.content, {
+                    highlighted: i === serverData.shared_message_index,
+                    id: i === serverData.shared_message_index ? 'shared-msg' : null,
+                    time: msg.timestamp
+                });
+            }
+
+            // Existing replies
+            var replies = serverData.replies || [];
+            if (replies.length > 0) {
+                html += '<div class="chat-divider">会話に参加</div>';
+                for (var j = 0; j < replies.length; j++) {
+                    var r = replies[j];
+                    html += msgHtml('user', r.user_message, { webUser: true, time: r.created_at });
+                    html += msgHtml('assistant', r.assistant_reply, { time: r.created_at });
+                }
+            }
+            html += '</div>';
+
+            // Chat input
+            if (replyCount < maxReplies) {
+                html += '<div class="chat-input-bar" id="chat-bar">';
+                html += '<div class="chat-input-wrap">';
+                html += '<textarea class="chat-input" id="chat-input" rows="1" placeholder="Elioに話しかける..." maxlength="4000"></textarea>';
+                html += '<button class="send-btn" id="send-btn" disabled>';
+                html += '<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
+                html += '</button>';
+                html += '</div>';
+                html += '<div class="chat-limit" id="chat-limit">' + replyCount + '/' + maxReplies + '</div>';
+                html += '</div>';
+            } else {
+                html += '<div class="chat-limit-full">この会話の返信上限に達しました。アプリでもっと会話しましょう!</div>';
+            }
+
+            app.innerHTML = html;
+
+            setTimeout(function() {
+                var shared = document.getElementById('shared-msg');
+                if (shared) shared.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 300);
+
+            setupInput();
+        }
+
+        function setupInput() {
+            var textarea = document.getElementById('chat-input');
+            var btn = document.getElementById('send-btn');
+            if (!textarea || !btn) return;
+
+            textarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+                btn.disabled = !this.value.trim();
+            });
+
+            textarea.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (!isSending && this.value.trim()) sendMessage();
+                }
+            });
+
+            btn.addEventListener('click', function() { if (!isSending) sendMessage(); });
+        }
+
+        function sendMessage() {
+            var textarea = document.getElementById('chat-input');
+            var btn = document.getElementById('send-btn');
+            var messagesEl = document.getElementById('messages');
+            var msg = (textarea.value || '').trim();
+            if (!msg || isSending) return;
+
+            isSending = true;
+            btn.disabled = true;
+
+            // Show divider if first reply
+            if (!messagesEl.querySelector('.chat-divider')) {
+                messagesEl.insertAdjacentHTML('beforeend', '<div class="chat-divider">会話に参加</div>');
+            }
+            messagesEl.insertAdjacentHTML('beforeend', msgHtml('user', msg, { webUser: true }));
+
+            // Typing indicator
+            messagesEl.insertAdjacentHTML('beforeend',
+                '<div class="typing-indicator" id="typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>'
+            );
+
+            textarea.value = '';
+            textarea.style.height = 'auto';
+            scrollToBottom();
+
+            // Send decrypted context + user message to API
+            var context = (decryptedMessages || []).slice(-6).map(function(m) {
+                return { role: m.role, content: m.content };
+            });
+
+            fetch(API_BASE + '/api/v1/share/' + encodeURIComponent(shareId) + '/reply', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_message: msg, context: context })
+            })
+            .then(function(res) {
+                if (res.status === 429) throw new Error('limit');
+                if (!res.ok) throw new Error('failed');
+                return res.json();
+            })
+            .then(function(data) {
+                removeTyping();
+                if (data.ok && data.reply) {
+                    messagesEl.insertAdjacentHTML('beforeend', msgHtml('assistant', data.reply.assistant_reply));
+                    replyCount++;
+                    updateLimit();
+                    scrollToBottom();
+                }
+                isSending = false;
+                btn.disabled = false;
+                textarea.focus();
+            })
+            .catch(function(err) {
+                removeTyping();
+                isSending = false;
+                btn.disabled = false;
+                if (err.message === 'limit') {
+                    var bar = document.getElementById('chat-bar');
+                    if (bar) bar.outerHTML = '<div class="chat-limit-full">この会話の返信上限に達しました。アプリでもっと会話しましょう!</div>';
+                } else {
+                    messagesEl.insertAdjacentHTML('beforeend', '<div class="chat-divider">送信に失敗しました。もう一度お試しください。</div>');
+                    scrollToBottom();
+                }
+            });
+        }
+
+        function removeTyping() { var t = document.getElementById('typing'); if (t) t.remove(); }
+
+        function updateLimit() {
+            var el = document.getElementById('chat-limit');
+            if (el) el.textContent = replyCount + '/' + maxReplies;
+            if (replyCount >= maxReplies) {
+                var bar = document.getElementById('chat-bar');
+                if (bar) bar.outerHTML = '<div class="chat-limit-full">この会話の返信上限に達しました。アプリでもっと会話しましょう!</div>';
+            }
+        }
+
+        function scrollToBottom() {
+            setTimeout(function() { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }, 50);
+        }
+    })();
+    </script>
+</body>
+</html>

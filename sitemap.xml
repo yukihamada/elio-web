@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+
+  <!-- Homepage -->
+  <url>
+    <loc>https://elio.love/</loc>
+    <lastmod>2026-02-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://elio.love/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://elio.love/"/>
+    <image:image>
+      <image:loc>https://elio.love/og-image.png</image:loc>
+      <image:title>Elio Chat - 完全オフラインのプライベートAIチャット</image:title>
+      <image:caption>iPhone上で完全にオフラインで動作するプライベートAIチャットアプリ Elio Chat</image:caption>
+    </image:image>
+  </url>
+
+  <!-- Emergency Page (high priority - life-saving content) -->
+  <url>
+    <loc>https://elio.love/emergency.html</loc>
+    <lastmod>2026-02-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://elio.love/og-image.png</image:loc>
+      <image:title>緊急情報 - Elio Chat</image:title>
+    </image:image>
+  </url>
+
+  <!-- Support / FAQ Page -->
+  <url>
+    <loc>https://elio.love/support.html</loc>
+    <lastmod>2026-02-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Privacy Policy -->
+  <url>
+    <loc>https://elio.love/privacy.html</loc>
+    <lastmod>2026-02-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <!-- Terms of Service -->
+  <url>
+    <loc>https://elio.love/terms.html</loc>
+    <lastmod>2026-02-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+</urlset>

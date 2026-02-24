@@ -1,0 +1,5 @@
+# Shared conversation pages (SPA-style routing)
+/s/*  /s.html  200
+
+# AI Phone chat → Fly.io
+/chat  https://chat.elio.love  301

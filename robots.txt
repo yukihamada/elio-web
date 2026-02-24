@@ -1,0 +1,31 @@
+# Elio Chat - https://elio.love
+# Robots.txt
+
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /.wrangler/
+
+# Sitemap
+Sitemap: https://elio.love/sitemap.xml
+
+# Crawl-delay (for well-behaved bots)
+Crawl-delay: 0
+
+# Googlebot specific
+User-agent: Googlebot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+
+# Googlebot Image
+User-agent: Googlebot-Image
+Allow: /og-image.png
+Allow: /favicon.svg
+Allow: /apple-touch-icon.svg
+
+# Bingbot
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 1
